@@ -2,8 +2,7 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 import { error } from "@sveltejs/kit";
 import { getPostOr404 } from "#lib/api/each.js";
-import { postFromMarkdown } from "#lib/api/frontmatter.js";
-import { fetchCorpus, fetchHeadOid } from "#lib/api/github.js";
+import { fetchHeadOid, fetchPostsFromGitHub } from "#lib/api/github.js";
 import { loadPosts } from "#lib/api/store.js";
 import { variants } from "#lib/locale.js";
 import { GITHUB_TOKEN, ISR_BYPASS_TOKEN } from "$app/env/private";
@@ -23,7 +22,7 @@ export function languageFor({ params: { variant }, request }: RequestEvent) {
   return locale === "default" ? null : locale;
 }
 
-let snapshot: { oid: string; posts: Awaited<ReturnType<typeof loadPosts>> } | undefined;
+let snapshot: Awaited<ReturnType<typeof fetchPostsFromGitHub>> | undefined;
 let refreshing: ReturnType<typeof refresh> | undefined;
 
 export async function documentPosts(event?: RequestEvent) {
@@ -41,13 +40,11 @@ export async function documentPosts(event?: RequestEvent) {
 }
 
 async function refresh() {
-  // A push can arrive inside the store's 60s TTL. Never persist stale or partially parsed snapshots in ISR.
+  // Bypass the store's 60s TTL and stale-on-error fallback, but keep its per-file parsing policy.
   if (snapshot && (await fetchHeadOid(GITHUB_TOKEN)) === snapshot.oid) {
     return snapshot.posts;
   }
-  const { oid, files } = await fetchCorpus(GITHUB_TOKEN);
-  const posts = files.map(([name, text]) => postFromMarkdown(name, text));
-  snapshot = { oid, posts: new Map(posts.map(post => [post.meta.slug, post])) };
+  snapshot = await fetchPostsFromGitHub(GITHUB_TOKEN);
   return snapshot.posts;
 }
 

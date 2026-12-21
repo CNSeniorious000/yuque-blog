@@ -20,6 +20,9 @@ it("revalidation uses the path locale and a fresh revision even within the store
       corpusReads++;
     }
     const entries = body ? [{ name: "example.md", object: { text: `---\n${header}\n---\n\n${body}` } }] : [];
+    if (body === "Edited") {
+      entries.push({ name: "broken.md", object: { text: "missing front matter" } });
+    }
     return Response.json({ data: { repository: { head: { oid: body || "empty" }, object: { oid: body || "empty" }, tree: { entries } } } });
   });
 
@@ -50,6 +53,7 @@ it("revalidation uses the path locale and a fresh revision even within the store
   assert.equal((await server.respond(new Request("https://example.org/feed", { headers: { "If-None-Match": tag } }), {})).status, 304);
   body = "Edited";
   assert.notEqual((await read("/feed")).headers.get("etag"), tag);
+  assert.match(await (await read(`/isr/${variants[0]}/llms.txt`)).text(), /Example/);
   for (const variant of variants) {
     assert.match(await (await read(`/isr/${variant}${path}`)).text(), /Edited/);
   }
