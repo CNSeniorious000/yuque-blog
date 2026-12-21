@@ -8,6 +8,8 @@ Content is read from [yuque-blog-content](https://github.com/CNSeniorious000/yuq
 
 ## Vercel ISR
 
+Configure `GITHUB_TOKEN` in Vercel Production with read access to the content repository. The deployment doesn't include `.env.local`.
+
 Set a private build-time `ISR_BYPASS_TOKEN` (at least 32 characters) on Vercel Production and the same value as the `BLOG_ISR_BYPASS_TOKEN` Actions secret in `yuque-blog-content`. Redeploy after changing it. Without a token these document routes stay dynamic.
 
 The feed and sitemap refresh on every content push. For Markdown, Middleware rewrites common locales to separate ISR paths. Other locales keep server-side negotiation. The workflow reads `/isr` to refresh all active variants of the indexes and both the old and new post slugs. The year in each variant tracks the date formatter's omission of the current year.
