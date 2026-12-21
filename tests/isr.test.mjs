@@ -22,6 +22,9 @@ it("revalidation uses the path locale and a fresh revision even within the store
     const entries = body ? [{ name: "example.md", object: { text: `---\n${header}\n---\n\n${body}` } }] : [];
     if (body === "Edited") {
       entries.push({ name: "broken.md", object: { text: "missing front matter" } });
+      // Equal update times exercise the slug tie-breaker in the document indexes.
+      const invalidSlug = header.replace(/^slug: .+$/m, "slug: 123");
+      entries.push({ name: "numeric.md", object: { text: `---\n${invalidSlug}\n---\n\nInvalid slug` } });
     }
     return Response.json({ data: { repository: { head: { oid: body || "empty" }, object: { oid: body || "empty" }, tree: { entries } } } });
   });
@@ -52,7 +55,13 @@ it("revalidation uses the path locale and a fresh revision even within the store
   assert.ok(tag);
   assert.equal((await server.respond(new Request("https://example.org/feed", { headers: { "If-None-Match": tag } }), {})).status, 304);
   body = "Edited";
-  assert.notEqual((await read("/feed")).headers.get("etag"), tag);
+  const editedFeed = await read("/feed");
+  assert.equal(editedFeed.status, 200);
+  assert.ok(editedFeed.headers.get("etag"));
+  assert.notEqual(editedFeed.headers.get("etag"), tag);
+  const xml = await editedFeed.text();
+  assert.match(xml, /Edited/);
+  assert.doesNotMatch(xml, /Invalid slug/);
   assert.match(await (await read(`/isr/${variants[0]}/llms.txt`)).text(), /Example/);
   for (const variant of variants) {
     assert.match(await (await read(`/isr/${variant}${path}`)).text(), /Edited/);
