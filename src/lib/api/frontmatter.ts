@@ -60,6 +60,9 @@ function parsePost(raw: string): Post {
 export function postFromMarkdown(fileName: string, raw: string): Post {
   const post = parsePost(raw);
   post.meta.slug ??= fileName.replace(/\.md$/, "");
+  if (typeof post.meta.slug !== "string") {
+    throw new TypeError("invalid slug");
+  }
   return post;
 }
 

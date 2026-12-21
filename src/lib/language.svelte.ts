@@ -1,4 +1,4 @@
-import { pickLocale } from "./utils";
+import { pickLocale } from "./locale.js";
 import { createContext } from "svelte";
 
 export function createLanguage(acceptLanguage: string | undefined) {

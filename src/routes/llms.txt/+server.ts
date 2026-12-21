@@ -1,14 +1,15 @@
 import type { RequestHandler } from "./$types";
 
 import header from "./header.md?raw";
-import { listPosts } from "#lib/api/list.js";
+import { documentList, languageFor } from "#lib/server/documents.js";
 import { formatDate, markdownResponse } from "#lib/utils.js";
 
-export const GET: RequestHandler = async ({ url: { origin }, request: { headers } }) => {
-  const language = headers.get("accept-language");
+export const GET: RequestHandler = async (event) => {
+  const language = languageFor(event);
+  const { origin } = event.url;
 
   const blocks = [header.replace("{}", origin).trim()];
-  const posts = await listPosts();
+  const posts = await documentList(event);
 
   blocks.push(`## Posts / more like Random Thoughts (top ${posts.length})`);
 
