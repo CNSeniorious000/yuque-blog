@@ -13,8 +13,12 @@ it("revalidation uses the path locale and a fresh revision even within the store
   const meta = { title: "Example", slug: "example", id: 1, updated_at: date, content_updated_at: date, created_at: date };
   const header = Object.entries(meta).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join("\n");
   let body = "Original";
-  t.mock.method(globalThis, "fetch", (url) => {
+  let corpusReads = 0;
+  t.mock.method(globalThis, "fetch", (url, options) => {
     assert.equal(url, "https://api.github.com/graphql");
+    if (JSON.parse(options.body).query.includes("tree:")) {
+      corpusReads++;
+    }
     const entries = body ? [{ name: "example.md", object: { text: `---\n${header}\n---\n\n${body}` } }] : [];
     return Response.json({ data: { repository: { head: { oid: body || "empty" }, object: { oid: body || "empty" }, tree: { entries } } } });
   });
@@ -22,8 +26,13 @@ it("revalidation uses the path locale and a fresh revision even within the store
   const request = (path, language = "") => new Request(`https://example.org${path}`, { headers: { "Accept-Language": language } });
   const read = (path, language) => server.respond(request(path, language), { getClientAddress: () => "127.0.0.1" });
   const variants = await (await read("/isr")).json();
-  assert.ok(variants.length, "Build with ISR_BYPASS_TOKEN set");
+  const year = new Date().getUTCFullYear();
+  assert.deepEqual(variants, ["default", "en", "en-US", "en-GB", "zh", "zh-CN", "zh-TW", "ja-JP"].map(locale => `${year}-${locale}`), "Build with ISR_BYPASS_TOKEN set");
   const path = "/blog/example/llms.txt";
+  assert.equal(new URL(middleware(request(path, "ja")).headers.get("x-middleware-rewrite")).pathname, `/isr/${year}-ja-JP${path}`);
+  const cold = await Promise.all(variants.map(variant => read(`/isr/${variant}${path}`)));
+  assert.equal(corpusReads, 1);
+  assert.equal(await cold.at(-1).text(), await (await read(path, "ja")).text());
   assert.equal(middleware(request(path, "fr-FR")).headers.get("x-middleware-next"), "1");
   assert.match(middleware(request(path, "zh;q=0.1,en-GB;q=0.9")).headers.get("x-middleware-rewrite"), /-en-GB\//);
 

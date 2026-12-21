@@ -32,5 +32,8 @@ export function variants() {
 /** @param {string | null} header */
 export function variantFor(header) {
   const locale = pickLocale(header) ?? "default";
+  if (locale === "ja") {
+    return variant("ja-JP");
+  }
   return locales.includes(locale) ? variant(locale) : undefined;
 }

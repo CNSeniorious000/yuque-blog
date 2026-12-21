@@ -24,15 +24,26 @@ export function languageFor({ params: { variant }, request }: RequestEvent) {
 }
 
 let snapshot: { oid: string; posts: Awaited<ReturnType<typeof loadPosts>> } | undefined;
+let refreshing: ReturnType<typeof refresh> | undefined;
 
 export async function documentPosts(event?: RequestEvent) {
   if ((event && !event.params.variant) || !config.isr) {
     return loadPosts();
   }
+  // A push can arrive mid-fetch. Wait for the in-flight read, then check HEAD again before reusing it.
+  for (let pending = refreshing; pending; pending = refreshing) {
+    await pending;
+  }
+  refreshing = refresh().finally(() => {
+    refreshing = undefined;
+  });
+  return refreshing;
+}
+
+async function refresh() {
   // A push can arrive inside the store's 60s TTL. Never persist stale or partially parsed snapshots in ISR.
-  const current = snapshot;
-  if (current && (await fetchHeadOid(GITHUB_TOKEN)) === current.oid) {
-    return current.posts;
+  if (snapshot && (await fetchHeadOid(GITHUB_TOKEN)) === snapshot.oid) {
+    return snapshot.posts;
   }
   const { oid, files } = await fetchCorpus(GITHUB_TOKEN);
   const posts = files.map(([name, text]) => postFromMarkdown(name, text));
