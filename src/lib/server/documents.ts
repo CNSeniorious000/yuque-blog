@@ -41,7 +41,7 @@ export async function documentPosts(event?: RequestEvent) {
 }
 
 export async function documentArticle(event: RequestEvent, slug: string) {
-  if (!event.params.variant) {
+  if (!event.params.variant || !config.isr) {
     return getPostOr404(slug);
   }
   const post = (await documentPosts()).get(slug);
@@ -52,5 +52,5 @@ export async function documentArticle(event: RequestEvent, slug: string) {
 }
 
 export async function documentList(event?: RequestEvent) {
-  return [...(await documentPosts(event)).values()].map(post => post.meta).sort((a, b) => a.content_updated_at < b.content_updated_at ? 1 : -1);
+  return [...(await documentPosts(event)).values()].map(post => post.meta).sort((a, b) => Date.parse(b.content_updated_at) - Date.parse(a.content_updated_at) || a.slug.localeCompare(b.slug));
 }

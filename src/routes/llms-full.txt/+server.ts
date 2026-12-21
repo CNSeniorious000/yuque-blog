@@ -9,7 +9,7 @@ export const GET: RequestHandler = async (event) => {
   const { origin } = event.url;
 
   let blocks = [header.replace("{}", origin).trim()];
-  const posts = [...(await documentPosts(event)).values()].sort((a, b) => (a.meta.content_updated_at < b.meta.content_updated_at ? 1 : -1));
+  const posts = [...(await documentPosts(event)).values()].sort((a, b) => Date.parse(b.meta.content_updated_at) - Date.parse(a.meta.content_updated_at) || a.meta.slug.localeCompare(b.meta.slug));
 
   blocks.push(`## Posts / more like Random Thoughts (top ${posts.length})`);
 
