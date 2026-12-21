@@ -1,3 +1,5 @@
+import { pickLocale } from "./locale.js";
+
 export const login = "muspi_merol";
 
 export const repo = "blog";
@@ -22,24 +24,6 @@ export const updatedLabel = (dateString: string, acceptLanguage: string | null |
 
 export const countLabel = (n: number, isChinese: boolean) => (isChinese ? `共 ${n} 篇文章` : `${n} articles`);
 
-export const markdownResponse = (body: string) => new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+export const markdownResponse = (body: string) => new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8", "Vary": "Accept-Language" } });
 
 export const xmlResponse = (body: string) => new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
-
-// Accept-Language arrives raw: rank ranges by quality, keep only tags Intl accepts, treat "*" as absent
-export function pickLocale(acceptLanguage: string | null | undefined) {
-  const ranges = (acceptLanguage ?? "").split(",").map((range) => {
-    const [tag, q] = range.trim().split(/;[ \t]*q=/i);
-    const quality = Number(q);
-    return { tag: tag.trim(), q: Number.isFinite(quality) ? quality : 1 };
-  }).sort((a, b) => b.q - a.q);
-  for (const { tag, q } of ranges) {
-    if (!tag || tag === "*" || q <= 0) {
-      continue;
-    }
-    try {
-      return Intl.getCanonicalLocales(tag)[0];
-    } catch {}
-  }
-  return undefined;
-}
