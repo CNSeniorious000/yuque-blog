@@ -16,7 +16,7 @@
     "check": "svelte-kit sync && svelte-check"
   },
   "dependencies": {
-    "@fontsource-variable/fira-code": "^5.1.1",
+    "@fontsource-variable/fira-code": "^6.0.0",
     "@giscus/svelte": "^3.1.0",
     "@humanspeak/svelte-markdown": "^2.0.0",
     "@iconify-icons/ic": "^2.0.0",
